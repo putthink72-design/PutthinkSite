@@ -1,5 +1,5 @@
 export const PRIVACY_EN = `Putthink Privacy Policy
-Last updated: September 16, 2026
+Last updated: December 30, 2026
 
 MultiPipe (“Company”) complies with Korea’s Personal Information Protection Act, the Act on Promotion of Information and Communications Network Utilization and Information Protection, and related laws. This Policy explains how we process personal information on the official Putthink website (“Site”). For camera and LiDAR data processed only on-device in the mobile app, also see the in-app privacy notice.
 
@@ -8,6 +8,7 @@ We process personal information only for the purposes below. We will not use it 
 • Inquiries: receiving and replying to customer, press, and general messages via Site forms
 • Media kit: fulfilling press / media-kit download requests and keeping a delivery log
 • Data Room access: receiving investment / M&A access requests, approval or denial notices, and magic-link authentication email
+• App account operation: creating and authenticating Sign in with Apple accounts, granting and deducting free runs, registering invite codes and granting invite rewards, preventing abuse, and processing account-deletion requests
 • Operations & security: keeping the Site stable, preventing abuse, and meeting legal duties
 
 2. Personal information we collect
@@ -17,13 +18,18 @@ Depending on how you use the Site, we may collect:
 • Data Room request: email, phone, organization, role (optional), message (optional)
 • Automatically: access time, IP address, browser / device info, and cookies or similar technologies needed for operations, security, and access stats
 
-Camera / LiDAR frames and meshes used for scanning in the Putthink app are processed on-device by default and are not uploaded to our Site servers. Subscription payments are handled by Apple through your Apple ID; we do not receive full card numbers.
+If you sign in with Apple in the Putthink app to use free runs or invites, we store the following on our servers: Apple user identifier, free-run balance and usage records, invite code and invite relationships, and a device identifier used to prevent duplicate runs. We do not request or store your email or name.
+
+Camera / LiDAR frames and meshes used for scanning in the Putthink app are processed on-device by default and are not collected by the Company on its servers.
+
+Subscription payments are handled by Apple through your Apple ID; we do not receive full card numbers.
 
 3. Retention
 We keep personal information only for the period you agreed to or the period required by law.
 • Inquiries, media kit, Data Room requests: 1 year after the purpose is fulfilled (response, delivery, or access decision), longer if needed for disputes or legal duties
 • Access logs and similar automatic data: up to 1 year from collection (or longer if a statute such as the Protection of Communications Secrets Act requires it)
 • Data Room account data (when applicable): until withdrawal or access revocation, or for any longer statutory period
+• App account data: destroyed without delay when you delete the account in the app settings or when we process a deletion request. Even then, we keep a transformed Apple identifier and the remaining free-run balance at deletion so that signing up again with the same Apple ID does not recreate free runs. If law requires us to keep any information, we keep it for that period.
 • Other statutory retention: periods under consumer-protection, telecom-secrecy, and similar laws
 
 We destroy personal information without delay when the retention period ends or the purpose is achieved.
@@ -33,7 +39,7 @@ We process personal information within the scope in section 1. We provide it to 
 
 5. Entrustment (processors)
 To run the Site we may entrust processing as follows, under contracts that require appropriate safeguards:
-• Cloud / database / auth / storage (e.g. Supabase): storing Site data, sending auth email, keeping files
+• Cloud / database / auth / storage (Supabase): storing Site data, sending auth email, keeping files, and processing app account, free-run, and invite data
 • Hosting / delivery (e.g. Vercel): operating and serving the Site
 • Apple Inc.: in-app subscription billing (when you use the app), under Apple’s policies
 
@@ -43,8 +49,8 @@ If processors or entrusted tasks change, we will update this Policy.
 You may at any time request access, correction or deletion, suspension of processing, or withdrawal of consent. Email the Privacy Officer below. We will act without undue delay. While a correction or deletion request is pending, we will not use or provide the contested data. We do not target children under 14; where the law requires a legal guardian’s consent, we collect only with that consent.
 
 App account deletion (Putthink app)
-If a cloud account was created in the app (Sign in with Apple, including when registering an invite code), you can delete it by:
-• In the app: Settings → Legal → Delete Account
+If you sign in with Apple in the app, a cloud account is created. You can delete it by:
+• In the app: Settings → Delete account (at the bottom)
 • Or email the Privacy Officer below with the subject “Account deletion”
 Deletion removes your cloud profile. Apple subscriptions must still be cancelled in Apple ID settings. Local on-device data is removed when you delete the app.
 
@@ -102,7 +108,7 @@ We post these Terms on the Site. We may amend them within the law; we will annou
 We may provide product, technology, pricing, and field-test information; contact and press/media intake; Data Room requests and (if approved) materials; and other services we designate. We may change Service content for operational or technical reasons and will notice changes on the Site.
 
 5. Relationship to the App and subscriptions
-Site content includes guidance about the App. Download, free runs, Putthink Pro subscriptions, billing, cancellation, and refunds follow the App Store and Apple Media Services terms. Prices may vary by country and storefront. Payment instruments are handled by Apple. App-specific license, disclaimers, and device requirements follow the in-app EULA.
+Site content includes guidance about the App. Download, free runs, Putthink Premium subscriptions, billing, cancellation, and refunds follow the App Store and Apple Media Services terms. Prices may vary by country and storefront. Payment instruments are handled by Apple. App-specific license, disclaimers, and device requirements follow the in-app EULA.
 https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 
 6. User obligations
