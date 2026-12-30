@@ -29,7 +29,7 @@ We keep personal information only for the period you agreed to or the period req
 • Inquiries, media kit, Data Room requests: 1 year after the purpose is fulfilled (response, delivery, or access decision), longer if needed for disputes or legal duties
 • Access logs and similar automatic data: up to 1 year from collection (or longer if a statute such as the Protection of Communications Secrets Act requires it)
 • Data Room account data (when applicable): until withdrawal or access revocation, or for any longer statutory period
-• App account data: destroyed without delay when you delete the account in the app settings or when we process a deletion request. Even then, we keep a transformed Apple identifier and the remaining free-run balance at deletion so that signing up again with the same Apple ID does not recreate free runs. If law requires us to keep any information, we keep it for that period.
+• App account data: destroyed without delay when you delete the account in the app settings or when we process a deletion request. Even then, we keep a transformed Apple identifier and the remaining base free-run balance at deletion so that signing up again with the same Apple ID does not recreate free runs. If law requires us to keep any information, we keep it for that period.
 • Other statutory retention: periods under consumer-protection, telecom-secrecy, and similar laws
 
 We destroy personal information without delay when the retention period ends or the purpose is achieved.
@@ -52,7 +52,7 @@ App account deletion (Putthink app)
 If you sign in with Apple in the app, a cloud account is created. You can delete it by:
 • In the app: Settings → Delete account (at the bottom)
 • Or email the Privacy Officer below with the subject “Account deletion”
-Deletion removes your cloud profile. Apple subscriptions must still be cancelled in Apple ID settings. Local on-device data is removed when you delete the app.
+Deletion removes the cloud profile, invite code, invite relationships, invite reward records, and free-run usage records. Even then, a transformed Apple identifier and the remaining base free-run balance at deletion are kept so that signing up again with the same Apple ID does not recreate free runs. Apple subscriptions must still be cancelled in Apple ID settings. Local on-device data is removed when you delete the app.
 
 7. Destruction
 When personal information is no longer needed, we destroy it without delay.
@@ -85,7 +85,7 @@ You may seek help from:
 You may also pursue administrative appeals under Korean law regarding dispositions under Arts. 35–37 of the Personal Information Protection Act.
 
 12. Changes
-This Policy applies from September 16, 2026. If we change it, we will post notice on the Site or this page at least 7 days before it takes effect (at least 30 days for material changes to your rights).
+This Policy applies from September 16, 2026. The December 30, 2026 revision applies from that date. If we change it, we will post notice on the Site or this page at least 7 days before it takes effect (at least 30 days for material changes to your rights).
 `;
 
 export const TERMS_EN = `Putthink Terms of Use
