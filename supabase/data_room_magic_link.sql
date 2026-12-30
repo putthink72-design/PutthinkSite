@@ -24,7 +24,7 @@ using (
     select 1
     from data_room_requests r
     where r.status = 'approved'
-      and lower(r.email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+      and lower(r.email) = lower(coalesce((select auth.jwt()) ->> 'email', ''))
   )
 );
 
@@ -33,4 +33,4 @@ drop policy if exists "data_room_req_select_own" on data_room_requests;
 create policy "data_room_req_select_own"
 on data_room_requests for select
 to authenticated
-using (lower(email) = lower(coalesce(auth.jwt() ->> 'email', '')));
+using (lower(email) = lower(coalesce((select auth.jwt()) ->> 'email', '')));

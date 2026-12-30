@@ -219,7 +219,7 @@ using (
     select 1
     from data_room_requests r
     where r.status = 'approved'
-      and lower(r.email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+      and lower(r.email) = lower(coalesce((select auth.jwt()) ->> 'email', ''))
   )
 );
 

@@ -1,82 +1,109 @@
-// Putthink Edge Function: delete-account
-// Deletes Showcase rows/files + profile + auth user for the caller (Guideline 5.1.1(v)).
+// delete-account: tombstone + revoke Apple + delete auth user (keep data-room users intact if not caller)
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { createClient } from "jsr:@supabase/supabase-js@2";
+import {
+  configInt,
+  cors,
+  err,
+  json,
+  requireUser,
+  returnExpiredGrants,
+  serviceClient,
+  sha256Hex,
+} from "../_shared/economy.ts";
 
-const cors = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
-};
+async function revokeAppleToken(refreshOrAccessToken: string): Promise<void> {
+  const teamId = Deno.env.get("APPLE_TEAM_ID");
+  const clientId = Deno.env.get("APPLE_CLIENT_ID"); // Services ID / bundle id used for SIWA
+  const keyId = Deno.env.get("APPLE_KEY_ID");
+  const p8 = Deno.env.get("APPLE_PRIVATE_KEY"); // PEM contents
+  if (!teamId || !clientId || !keyId || !p8) {
+    // Secrets not configured yet — skip revoke but continue delete
+    console.warn("Apple revoke skipped: missing APPLE_* secrets");
+    return;
+  }
+  // Client secret JWT (ES256) — minimal inline
+  const now = Math.floor(Date.now() / 1000);
+  const encoder = new TextEncoder();
+  const header = { alg: "ES256", kid: keyId };
+  const payload = {
+    iss: teamId,
+    iat: now,
+    exp: now + 3600,
+    aud: "https://appleid.apple.com",
+    sub: clientId,
+  };
+  const b64 = (obj: unknown) =>
+    btoa(String.fromCharCode(...encoder.encode(JSON.stringify(obj))))
+      .replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+  // Deno subtle import of P8 is non-trivial; use apple revoke only when helper available.
+  // Fallback: call Apple with pre-minted APPLE_CLIENT_SECRET if provided.
+  const clientSecret = Deno.env.get("APPLE_CLIENT_SECRET");
+  if (!clientSecret) {
+    console.warn("Apple revoke skipped: set APPLE_CLIENT_SECRET for revoke");
+    return;
+  }
+  const body = new URLSearchParams({
+    client_id: clientId,
+    client_secret: clientSecret,
+    token: refreshOrAccessToken,
+    token_type_hint: "access_token",
+  });
+  await fetch("https://appleid.apple.com/auth/revoke", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body,
+  });
+}
 
 Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: cors });
-  }
-
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
     const authHeader = req.headers.get("Authorization");
-    if (!authHeader) {
-      return new Response(JSON.stringify({ error: "unauthorized" }), {
-        status: 401,
-        headers: { ...cors, "Content-Type": "application/json" },
+    const auth = await requireUser(authHeader);
+    if (auth instanceof Response) return auth;
+    const { uid, appleSub } = auth;
+    const sb = serviceClient();
+
+    // Put unused offline runs back first so they are kept in the tombstone.
+    await returnExpiredGrants(sb, uid, true);
+    const { data: profile } = await sb.from("profiles").select("*").eq("id", uid)
+      .maybeSingle();
+    const baseDefault = await configInt(sb, "base_free_runs", 9);
+
+    // Without a profile row there is no balance to record; keep any earlier tombstone.
+    if (appleSub && profile) {
+      const pepper = Deno.env.get("ACCOUNT_TOMBSTONE_PEPPER") ?? "";
+      const hash = await sha256Hex(`${pepper}|${appleSub}`);
+      const baseRem = profile.base_remaining as number;
+      const consumed = Math.max(0, baseDefault - baseRem);
+      await sb.from("account_tombstones").upsert({
+        apple_hash: hash,
+        base_remaining_at_delete: baseRem,
+        consumed_base_lifetime: consumed,
+        deleted_at: new Date().toISOString(),
       });
     }
 
-    const supabase = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
-    );
-    const userClient = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_ANON_KEY")!,
-      { global: { headers: { Authorization: authHeader } } },
-    );
-    const { data: userData, error: userErr } = await userClient.auth.getUser();
-    if (userErr || !userData.user) {
-      return new Response(JSON.stringify({ error: "unauthorized" }), {
-        status: 401,
-        headers: { ...cors, "Content-Type": "application/json" },
-      });
-    }
-    const uid = userData.user.id;
+    // Clear invite edges where this user is inviter (keep invitee rows' referred_by null via FK set null)
+    await sb.from("invite_rewards").delete().eq("inviter_id", uid);
+    await sb.from("invite_rewards").delete().eq("invitee_id", uid);
+    await sb.from("invite_edges").delete().eq("inviter_id", uid);
+    await sb.from("invite_edges").delete().eq("invitee_id", uid);
+    await sb.from("invite_codes").delete().eq("user_id", uid);
+    await sb.from("grants").delete().eq("user_id", uid);
+    await sb.from("guidance_events").delete().eq("user_id", uid);
+    await sb.from("idempotency_keys").delete().eq("user_id", uid);
+    await sb.from("profiles").delete().eq("id", uid);
 
-    const { data: showcases } = await supabase
-      .from("putt_showcase")
-      .select("id, video_url")
-      .eq("user_id", uid);
+    // Best-effort Apple revoke using access token from Authorization bearer
+    const token = authHeader?.replace(/^Bearer\s+/i, "") ?? "";
+    if (token) await revokeAppleToken(token);
 
-    for (const row of showcases ?? []) {
-      await supabase.from("showcase_likes").delete().eq("showcase_id", row.id);
-      const url = typeof row.video_url === "string" ? row.video_url : "";
-      const marker = "/putt-showcase/";
-      const idx = url.indexOf(marker);
-      if (idx >= 0) {
-        const path = url.slice(idx + marker.length).split("?")[0];
-        if (path) {
-          await supabase.storage.from("putt-showcase").remove([path]);
-        }
-      }
-    }
-    await supabase.from("putt_showcase").delete().eq("user_id", uid);
-    await supabase.from("invite_codes").delete().eq("user_id", uid);
-    await supabase.from("profiles").delete().eq("id", uid);
+    const { error: delErr } = await sb.auth.admin.deleteUser(uid);
+    if (delErr) return err("invalid_request", 500, { detail: delErr.message });
 
-    const { error: delErr } = await supabase.auth.admin.deleteUser(uid);
-    if (delErr) {
-      return new Response(JSON.stringify({ error: delErr.message }), {
-        status: 500,
-        headers: { ...cors, "Content-Type": "application/json" },
-      });
-    }
-
-    return new Response(JSON.stringify({ ok: true }), {
-      headers: { ...cors, "Content-Type": "application/json" },
-    });
+    return json({ ok: true });
   } catch (e) {
-    return new Response(JSON.stringify({ error: String(e) }), {
-      status: 500,
-      headers: { ...cors, "Content-Type": "application/json" },
-    });
+    return err("invalid_request", 500, { detail: String(e) });
   }
 });
